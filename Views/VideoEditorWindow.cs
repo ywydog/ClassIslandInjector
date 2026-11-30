@@ -140,8 +140,8 @@ internal sealed class VideoEditorWindow : MyWindow
     private readonly ListBox _assetList = new() { MinHeight = 120 };
     /// <summary>素材右键菜单（删除 = 移除时间轴引用 + 从素材库删除；查看媒体信息）。Opening 时按选中重建项。</summary>
     private readonly MenuFlyout _assetMenu = new();
-    private readonly CommandBarButton _addAssetButton = new() { IconSource = new FluentIconSource("\uF3D1"), Label = "添加素材" };
-    private readonly CommandBarButton _addToTimelineButton = new() { IconSource = new FluentIconSource("\uE0F7"), Label = "添加到时间轴", IsEnabled = false };
+    private readonly FACommandBarButton _addAssetButton = new() { IconSource = new FluentIconSource("\uF3D1"), Label = "添加素材" };
+    private readonly FACommandBarButton _addToTimelineButton = new() { IconSource = new FluentIconSource("\uE0F7"), Label = "添加到时间轴", IsEnabled = false };
     /// <summary>素材封面视图（缩略图网格，可切换；列表 ⇄ 封面）。</summary>
     private readonly ScrollViewer _assetCoverScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, IsVisible = false };
     private readonly WrapPanel _assetCoverPanel = new();
@@ -475,10 +475,10 @@ internal sealed class VideoEditorWindow : MyWindow
     private bool _resizeUndoPushed;
     /// <summary>拖拽诊断：本次拖拽已打印的移动日志条数（只打前若干条防刷屏）。</summary>
     private int _dragLogMoves;
-    private CommandBarButton _undoButton = null!;
-    private CommandBarButton _redoButton = null!;
-    private CommandBarButton _copyButton = null!;
-    private CommandBarButton _pasteButton = null!;
+    private FACommandBarButton _undoButton = null!;
+    private FACommandBarButton _redoButton = null!;
+    private FACommandBarButton _copyButton = null!;
+    private FACommandBarButton _pasteButton = null!;
 
     // ---- 时间轴标尺/缩放 ----
     private readonly TextBlock _zoomText = new()
@@ -1107,7 +1107,9 @@ internal sealed class VideoEditorWindow : MyWindow
         _freezeButton.Click += (_, _) => FreezeFrame();
         ToolTip.SetTip(_freezeButton, "定格：把播放头处的画面定格成一张图片片段（需先选中视频片段）");
         // 素材列表按住拖出 → 拖到时间轴指定轨道/位置（更符合人类操作习惯）。
-        _assetList.PointerMoved += (_, e) => StartAssetDrag(e);
+        PointerPressedEventArgs? assetDragTrigger = null;
+        _assetList.PointerPressed += (_, e) => assetDragTrigger = e;
+        _assetList.PointerMoved += (_, e) => StartAssetDrag(e, assetDragTrigger);
         // 列表视图：双击（鼠标）或双击点按（触摸）把选中素材加到播放头 ——
         // 触摸屏上 OLE 拖拽不可用，点按是唯一可靠的添加方式。
         _assetList.DoubleTapped += (_, _) =>
@@ -1127,23 +1129,23 @@ internal sealed class VideoEditorWindow : MyWindow
         _pasteButton.IsEnabled = false;
         _undoButton.IsEnabled = false;
         _redoButton.IsEnabled = false;
-        var toolbar = new CommandBar
+        var toolbar = new FACommandBar
         {
-            DefaultLabelPosition = CommandBarDefaultLabelPosition.Right,
+            DefaultLabelPosition = FACommandBarDefaultLabelPosition.Right,
             PrimaryCommands =
             {
                 _undoButton,
                 _redoButton,
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 _copyButton,
                 _pasteButton,
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 _addAssetButton,
                 _addToTimelineButton,
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 CommandButton("\uE197", "上移轨道", "把选中片段上移一个轨道", MoveClipUp),
                 CommandButton("\uE0CB", "下移轨道", "把选中片段下移一个轨道", MoveClipDown),
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 CommandButton("\uEEB5", "渲染并应用", "保存工程并应用到主界面", RenderAndApply)
             }
         };
@@ -1245,7 +1247,7 @@ internal sealed class VideoEditorWindow : MyWindow
         });
         assetPanel.AddHandler(DragDrop.DropEvent, async (_, e) =>
         {
-            var files = e.Data.GetFiles()?.ToList() ?? [];
+            var files = e.DataTransfer.TryGetFiles()?.ToList() ?? [];
             var paths = files.Select(f => f.TryGetLocalPath()).Where(p => !string.IsNullOrEmpty(p)).Select(p => p!).ToList();
             if (paths.Count == 0)
             {
@@ -1862,16 +1864,16 @@ internal sealed class VideoEditorWindow : MyWindow
         var gray = new CheckBox { Content = "灰度", IsChecked = clip.Grayscale > 0.5 };
         var flipH = new CheckBox { Content = "水平翻转", IsChecked = clip.FlipH };
         var flipV = new CheckBox { Content = "垂直翻转", IsChecked = clip.FlipV };
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = $"效果 - {ClipDisplayName(clip)}",
             Content = new StackPanel { Spacing = 8, Children = { gray, flipH, flipV } },
             PrimaryButtonText = "应用",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -2532,9 +2534,9 @@ internal sealed class VideoEditorWindow : MyWindow
     }
 
     /// <summary>图标 + 文字命令按钮（仿底图图层编辑器 CommandBar，无 emoji）。</summary>
-    private static CommandBarButton CommandButton(string glyph, string label, string tooltip, Action action)
+    private static FACommandBarButton CommandButton(string glyph, string label, string tooltip, Action action)
     {
-        var button = new CommandBarButton
+        var button = new FACommandBarButton
         {
             IconSource = new FluentIconSource(glyph),
             Label = label
@@ -3122,7 +3124,7 @@ internal sealed class VideoEditorWindow : MyWindow
         var label = videos.Count == 1
             ? $"「{Path.GetFileName(videos[0])}」"
             : $"已选择 {videos.Count} 个视频素材";
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "压缩后导入？",
             Content = new StackPanel
@@ -3143,10 +3145,10 @@ internal sealed class VideoEditorWindow : MyWindow
             PrimaryButtonText = "压缩后导入",
             SecondaryButtonText = "直接导入",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
         var result = await ShowDialogAsync(dialog);
-        if (result == ContentDialogResult.Primary && !FFmpegRuntime.EncoderAvailable)
+        if (result == FAContentDialogResult.Primary && !FFmpegRuntime.EncoderAvailable)
         {
             // 选择了压缩但当前是精简包：引导升级完整包，升级完成后重新询问。
             var upgraded = await EnsureFullPackageAsync("压缩素材需要完整 FFmpeg 包（当前为精简解码包，仅支持解码）。");
@@ -3160,8 +3162,8 @@ internal sealed class VideoEditorWindow : MyWindow
 
         return result switch
         {
-            ContentDialogResult.Primary => true,
-            ContentDialogResult.Secondary => false,
+            FAContentDialogResult.Primary => true,
+            FAContentDialogResult.Secondary => false,
             _ => null
         };
     }
@@ -3178,7 +3180,7 @@ internal sealed class VideoEditorWindow : MyWindow
             return true;
         }
 
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "需要完整 FFmpeg 包",
             Content = new TextBlock
@@ -3188,9 +3190,9 @@ internal sealed class VideoEditorWindow : MyWindow
             },
             PrimaryButtonText = "升级完整包",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != FAContentDialogResult.Primary)
         {
             return false;
         }
@@ -3221,7 +3223,7 @@ internal sealed class VideoEditorWindow : MyWindow
         // 完整包装好了但本进程已加载过精简库：需要重启宿主后新库才生效。
         if (FFmpegRuntime.IsAvailable)
         {
-            await ShowDialogAsync(new ContentDialog
+            await ShowDialogAsync(new FAContentDialog
             {
                 Title = "完整包已安装",
                 Content = new TextBlock
@@ -3250,7 +3252,7 @@ internal sealed class VideoEditorWindow : MyWindow
 
             var status = new TextBlock { Text = "准备中…" };
             var bar = new ProgressBar { Minimum = 0, Maximum = 1, MinHeight = 4 };
-            var dialog = new ContentDialog
+            var dialog = new FAContentDialog
             {
                 Title = "正在压缩素材",
                 Content = new StackPanel
@@ -3270,7 +3272,7 @@ internal sealed class VideoEditorWindow : MyWindow
             // 用户点「取消」按钮会关闭对话框并返回 Primary → 触发取消令牌（半成品自动清理）。
             _ = dialogTask.ContinueWith(t =>
             {
-                if (t.Result == ContentDialogResult.Primary)
+                if (t.Result == FAContentDialogResult.Primary)
                 {
                     cts.Cancel();
                 }
@@ -3434,7 +3436,7 @@ internal sealed class VideoEditorWindow : MyWindow
     }
 
     /// <summary>素材列表按住并拖动时发起拖拽（数据为素材路径，供时间轴泳道接收）。</summary>
-    private void StartAssetDrag(PointerEventArgs e)
+    private void StartAssetDrag(PointerEventArgs e, PointerPressedEventArgs? trigger)
     {
         // 触摸/笔不做 OLE 拖拽（Windows 上拖拽需要鼠标输入；手指滑动应留给滚动列表），
         // 触摸添加素材走「点按卡片 / 双击列表项」那条路。
@@ -3465,10 +3467,15 @@ internal sealed class VideoEditorWindow : MyWindow
             return;
         }
 
-        var data = new DataObject();
-        data.Set(DataFormats.Text, _assets[_assetList.SelectedIndex]);
-        // Avalonia 11 的 DoDragDrop 首参为触发拖拽的指针事件。
-        DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+        if (trigger is null)
+        {
+            return;
+        }
+
+        // Avalonia 12 的 DoDragDropAsync 需要按下事件作为触发源，这里复用按下时捕获的事件参数。
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateText(_assets[_assetList.SelectedIndex]));
+        _ = DragDrop.DoDragDropAsync(trigger, data, DragDropEffects.Copy);
     }
 
     private void AddClipFromAsset()
@@ -3690,12 +3697,14 @@ internal sealed class VideoEditorWindow : MyWindow
         // 触摸/笔：按下位置记下来，抬起时若几乎没移动就当作「点按添加」
         // （触摸屏上没法用 OLE 拖拽，点按是唯一可靠的添加方式）。
         Point? touchPress = null;
+        PointerPressedEventArgs? dragTrigger = null;
         item.PointerPressed += (_, e) =>
         {
             // 左/右键都先选中（右键随后弹 per-item 菜单：查看媒体信息 / 删除）。
             _assetList.SelectedIndex = index;
             UpdateAssetCoverSelection();
             UpdateAssetButtons();
+            dragTrigger = e;
             touchPress = e.Pointer.Type == PointerType.Mouse ? null : e.GetPosition(item);
         };
         item.PointerReleased += (_, e) =>
@@ -3718,15 +3727,16 @@ internal sealed class VideoEditorWindow : MyWindow
         // 封面项同样支持按住拖到时间轴（鼠标；数据为素材路径，与列表视图一致）。
         item.PointerMoved += (_, e) =>
         {
-            if (e.Pointer.Type != PointerType.Mouse ||
+            if (dragTrigger is null ||
+                e.Pointer.Type != PointerType.Mouse ||
                 !e.GetCurrentPoint(item).Properties.IsLeftButtonPressed)
             {
                 return;
             }
 
-            var data = new DataObject();
-            data.Set(DataFormats.Text, path);
-            DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(path));
+            _ = DragDrop.DoDragDropAsync(dragTrigger, data, DragDropEffects.Copy);
         };
         // 后台解码首帧做缩略图（带缓存，避免重复解码）。
         LoadAssetThumbnail(path, thumb);
@@ -3933,10 +3943,12 @@ internal sealed class VideoEditorWindow : MyWindow
                 Child = new StackPanel { Children = { preview, caption, colorBar } }
             };
             Point? press = null;
+            PointerPressedEventArgs? dragTrigger = null;
             var dragged = false;
             item.PointerPressed += (_, e) =>
             {
                 press = e.GetPosition(item);
+                dragTrigger = e;
                 dragged = false;
             };
             // 按住左键移动超过阈值 = 开始拖拽（载荷 textstyle:下标，时间轴放置时按样式创建文本片段）。
@@ -3957,9 +3969,14 @@ internal sealed class VideoEditorWindow : MyWindow
                 }
 
                 dragged = true;
-                var data = new DataObject();
-                data.Set(DataFormats.Text, payload);
-                DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+                if (dragTrigger is null)
+                {
+                    return;
+                }
+
+                var data = new DataTransfer();
+                data.Add(DataTransferItem.CreateText(payload));
+                _ = DragDrop.DoDragDropAsync(dragTrigger, data, DragDropEffects.Copy);
             };
             // 无拖拽的轻点 = 点击按该样式添加；拖拽过的释放不再触发点击。
             item.PointerReleased += (_, _) =>
@@ -4090,8 +4107,10 @@ internal sealed class VideoEditorWindow : MyWindow
                 TextTrimming = TextTrimming.CharacterEllipsis
             }
         };
-        item.PointerPressed += (_, _) =>
+        PointerPressedEventArgs? dragTrigger = null;
+        item.PointerPressed += (_, e) =>
         {
+            dragTrigger = e;
             if (_currentTool == "shape")
             {
                 _currentShape = payload["shape:".Length..];
@@ -4100,14 +4119,14 @@ internal sealed class VideoEditorWindow : MyWindow
         };
         item.PointerMoved += (_, e) =>
         {
-            if (!e.GetCurrentPoint(item).Properties.IsLeftButtonPressed)
+            if (dragTrigger is null || !e.GetCurrentPoint(item).Properties.IsLeftButtonPressed)
             {
                 return;
             }
 
-            var data = new DataObject();
-            data.Set(DataFormats.Text, payload);
-            DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(payload));
+            _ = DragDrop.DoDragDropAsync(dragTrigger, data, DragDropEffects.Copy);
         };
         return item;
     }
@@ -4150,8 +4169,10 @@ internal sealed class VideoEditorWindow : MyWindow
                 }
             }
         };
-        item.PointerPressed += (_, _) =>
+        PointerPressedEventArgs? dragTrigger = null;
+        item.PointerPressed += (_, e) =>
         {
+            dragTrigger = e;
             // 形状工具：点击卡片选中（舞台点击即放置该形状）。
             if (_currentTool == "shape")
             {
@@ -4162,14 +4183,14 @@ internal sealed class VideoEditorWindow : MyWindow
         // 按住拖到时间轴（数据为 shape:/filter: 前缀，时间轴放置时创建对应片段）。
         item.PointerMoved += (_, e) =>
         {
-            if (!e.GetCurrentPoint(item).Properties.IsLeftButtonPressed)
+            if (dragTrigger is null || !e.GetCurrentPoint(item).Properties.IsLeftButtonPressed)
             {
                 return;
             }
 
-            var data = new DataObject();
-            data.Set(DataFormats.Text, payload);
-            DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(payload));
+            _ = DragDrop.DoDragDropAsync(dragTrigger, data, DragDropEffects.Copy);
         };
         return item;
     }
@@ -6445,12 +6466,12 @@ internal sealed class VideoEditorWindow : MyWindow
     private void HandleTimelineDrop(DragEventArgs e)
     {
         StopDragAutoScroll(); // 系统拖放结束：先停自动滚动（否则 Drop 后仍按最后指针位置滚动）。
-        if (!e.Data.Contains(DataFormats.Text))
+        if (!e.DataTransfer.Contains(DataFormat.Text))
         {
             return;
         }
 
-        var text = e.Data.Get(DataFormats.Text)?.ToString() ?? "";
+        var text = e.DataTransfer.TryGetText() ?? "";
         PushUndo();
         // 用时间轴根坐标计算落点（0 = 时间轴开头）；拖动既有片段时减去按下点偏移，让块跟手。
         var isMove = text.StartsWith("clip:", StringComparison.Ordinal);
@@ -8800,7 +8821,7 @@ internal sealed class VideoEditorWindow : MyWindow
         var hSpin = new EditorSpin(16, 4096, 1, "0");
         wSpin.DoubleValue = _project.OutputWidth;
         hSpin.DoubleValue = _project.OutputHeight;
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "自定义画幅",
             Content = new StackPanel
@@ -8816,11 +8837,11 @@ internal sealed class VideoEditorWindow : MyWindow
             },
             PrimaryButtonText = "确定",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
 
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -8979,7 +9000,7 @@ internal sealed class VideoEditorWindow : MyWindow
             TextWrapping = TextWrapping.Wrap
         };
         var etaText = new TextBlock { Text = "", Opacity = 0.6, FontSize = 11 };
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "正在渲染视频…",
             Content = new StackPanel
@@ -8995,7 +9016,7 @@ internal sealed class VideoEditorWindow : MyWindow
             },
             PrimaryButtonText = "取消",
             SecondaryButtonText = "后台渲染",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
         var sw = System.Diagnostics.Stopwatch.StartNew();
         IProgress<(double, string)> progress = new Progress<(double, string)>(p =>
@@ -9058,7 +9079,7 @@ internal sealed class VideoEditorWindow : MyWindow
         }
 
         // 渲染仍在进行：用户点了按钮。
-        if (result == ContentDialogResult.Secondary)
+        if (result == FAContentDialogResult.Secondary)
         {
             // 后台渲染：关闭编辑器继续跑，完成后应用 + Toast 通知 + 移除托盘进度。
             _ = RunBackgroundRenderAsync(renderTask, outputPath, outW, outH, audio);
@@ -9155,7 +9176,7 @@ internal sealed class VideoEditorWindow : MyWindow
             if (AppBase.Current?.MainWindow is Window host)
             {
                 Dispatcher.UIThread.Post(() =>
-                    new ReminderToastWindow().ShowFor(host, message, InfoBarSeverity.Success, title));
+                    new ReminderToastWindow().ShowFor(host, message, FAInfoBarSeverity.Success, title));
             }
         }
         catch
@@ -9302,7 +9323,7 @@ internal sealed class VideoEditorWindow : MyWindow
             OnContent = "包含音频",
             OffContent = "仅画面"
         };
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "渲染设置",
             Content = new StackPanel
@@ -9330,12 +9351,12 @@ internal sealed class VideoEditorWindow : MyWindow
             },
             PrimaryButtonText = "开始渲染",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
         resCombo.SelectedIndex = 3; // 默认横向 800（触发尺寸提示）
 
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return null;
         }
@@ -9416,7 +9437,7 @@ internal sealed class VideoEditorWindow : MyWindow
     private async Task RemoveAssetAsync(string path)
     {
         var refs = _project.Clips.Count(c => c.SourcePath == path);
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "删除素材",
             Content = new TextBlock
@@ -9428,9 +9449,9 @@ internal sealed class VideoEditorWindow : MyWindow
             },
             PrimaryButtonText = "删除",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -9491,7 +9512,7 @@ internal sealed class VideoEditorWindow : MyWindow
             info = $"读取失败：{ex.Message}";
         }
 
-        await ShowDialogAsync(new ContentDialog
+        await ShowDialogAsync(new FAContentDialog
         {
             Title = "媒体信息",
             Content = new TextBlock { Text = info, TextWrapping = TextWrapping.Wrap },
@@ -9499,7 +9520,7 @@ internal sealed class VideoEditorWindow : MyWindow
         });
     }
 
-    private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog)
+    private Task<FAContentDialogResult> ShowDialogAsync(FAContentDialog dialog)
     {
         return TopLevel.GetTopLevel(this) is Window host
             ? dialog.ShowAsync(host)

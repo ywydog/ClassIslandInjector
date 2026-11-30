@@ -23,7 +23,7 @@ internal sealed class ReminderToastWindow : Window
 
     public ReminderToastWindow()
     {
-        SystemDecorations = SystemDecorations.None;
+        WindowDecorations = Avalonia.Controls.WindowDecorations.None;
         ShowInTaskbar = false;
         ShowActivated = false;
         Topmost = true;
@@ -47,10 +47,10 @@ internal sealed class ReminderToastWindow : Window
     }
 
     /// <summary>在宿主窗口右上角展示一条提醒；展示完自动 Close，宿主关闭时一并收起。</summary>
-    public void ShowFor(Window host, string message, InfoBarSeverity severity = InfoBarSeverity.Informational, string? title = null)
+    public void ShowFor(Window host, string message, FAInfoBarSeverity severity = FAInfoBarSeverity.Informational, string? title = null)
     {
         // 每次全新构建 InfoBar：复用控件在窗口隐藏后重显示时，布局高度会残留/坍缩。
-        var infoBar = new InfoBar
+        var infoBar = new FAInfoBar
         {
             Severity = severity,
             IsOpen = true,

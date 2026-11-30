@@ -11,7 +11,7 @@ namespace ClassIslandInjector.Views;
 /// </summary>
 internal static class PresetInstallDialog
 {
-    public static async Task<ContentDialogResult> ShowAsync(Window? host, string presetName, PresetMetadata? metadata)
+    public static async Task<FAContentDialogResult> ShowAsync(Window? host, string presetName, PresetMetadata? metadata)
     {
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock
@@ -59,13 +59,13 @@ internal static class PresetInstallDialog
             panel.Children.Add(metaPanel);
         }
 
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "安装预设",
             Content = panel,
             PrimaryButtonText = "安装",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
 
         return host != null ? await dialog.ShowAsync(host) : await dialog.ShowAsync();

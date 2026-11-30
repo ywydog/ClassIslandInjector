@@ -392,7 +392,7 @@ internal sealed class FfmpegInstallWindow : MyWindow
     /// <summary>确认并彻底删除已安装解码库（库被占用时写入「重启后自动清除」标记）。</summary>
     private async Task DeleteLibrariesAsync()
     {
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "彻底删除 FFmpeg 解码库",
             Content = new TextBlock
@@ -402,9 +402,9 @@ internal sealed class FfmpegInstallWindow : MyWindow
             },
             PrimaryButtonText = "彻底删除",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -417,7 +417,7 @@ internal sealed class FfmpegInstallWindow : MyWindow
     }
 
     /// <summary>以本窗口为宿主弹出 ContentDialog（无参会挂到主界面，点不到）。</summary>
-    private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) =>
+    private Task<FAContentDialogResult> ShowDialogAsync(FAContentDialog dialog) =>
         TopLevel.GetTopLevel(this) is Window host ? dialog.ShowAsync(host) : dialog.ShowAsync();
 
     private static string FormatBytes(double bytes) =>

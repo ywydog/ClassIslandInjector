@@ -76,10 +76,10 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     // 连接器
     private readonly ToggleSwitch _disconnectRemoteCi = Toggle();
     /// <summary>「降低视觉负担」需要隐藏说明的全部设置项/卡片及其原始说明。</summary>
-    private readonly List<SettingsExpander> _allExpanders = [];
-    private readonly List<SettingsExpanderItem> _allItems = [];
-    private readonly Dictionary<SettingsExpander, string?> _savedExpanderDescriptions = [];
-    private readonly Dictionary<SettingsExpanderItem, string?> _savedItemDescriptions = [];
+    private readonly List<FASettingsExpander> _allExpanders = [];
+    private readonly List<FASettingsExpanderItem> _allItems = [];
+    private readonly Dictionary<FASettingsExpander, string?> _savedExpanderDescriptions = [];
+    private readonly Dictionary<FASettingsExpanderItem, string?> _savedItemDescriptions = [];
     private readonly ComboBox _contractTableList = new()
     {
         MinWidth = 220,
@@ -88,28 +88,28 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     private readonly TextBlock _contractCurrent = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
     private readonly TextBlock _contractStatus = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
     /// <summary>顶部「宿主点位失效」InfoBar（页面构建后按健康检查结果刷新）。</summary>
-    private InfoBar? _degradationInfoBar;
+    private FAInfoBar? _degradationInfoBar;
     /// <summary>顶部「插件版本过低」InfoBar（按所选对照表的最低插件版本要求刷新）。</summary>
-    private InfoBar? _pluginUpdateInfoBar;
+    private FAInfoBar? _pluginUpdateInfoBar;
     private readonly Spin _albumColorPollingInterval = Spinner(0.5, 120, 0.5);
     private readonly Spin _albumColorTransition = Spinner(0, 10, 0.1);
     /// <summary>SMTC 教学：教程定位/展开的分组（Name 供 TargetSelector 使用）。</summary>
-    private SettingsExpander _smtcDynamicGroup = null!;
-    private SettingsExpander _backgroundGroup = null!;
-    private SettingsExpander _textureGroup = null!;
-    private SettingsExpander _shadowGroup = null!;
-    private SettingsExpander _borderGroup = null!;
+    private FASettingsExpander _smtcDynamicGroup = null!;
+    private FASettingsExpander _backgroundGroup = null!;
+    private FASettingsExpander _textureGroup = null!;
+    private FASettingsExpander _shadowGroup = null!;
+    private FASettingsExpander _borderGroup = null!;
     // ===== 主界面文字美化（Issue #7）：分组与条目引用 =====
-    private SettingsExpander _textGroup = null!;
-    private SettingsExpanderItem _textFixedColorItem = null!;
-    private SettingsExpanderItem _textLightColorItem = null!;
-    private SettingsExpanderItem _textDarkColorItem = null!;
-    private SettingsExpanderItem _textThresholdItem = null!;
-    private SettingsExpanderItem _textOutlineColorItem = null!;
+    private FASettingsExpander _textGroup = null!;
+    private FASettingsExpanderItem _textFixedColorItem = null!;
+    private FASettingsExpanderItem _textLightColorItem = null!;
+    private FASettingsExpanderItem _textDarkColorItem = null!;
+    private FASettingsExpanderItem _textThresholdItem = null!;
+    private FASettingsExpanderItem _textOutlineColorItem = null!;
     /// <summary>背景图片：图层编辑器为唯一入口（简单模式已删除）。</summary>
-    private SettingsExpander _wallpaperGroup = null!;
+    private FASettingsExpander _wallpaperGroup = null!;
     /// <summary>底图模糊组（作用于整个底图宿主；分体模式下与「背景图片」一起隐藏）。</summary>
-    private SettingsExpander _wallpaperBlurGroup = null!;
+    private FASettingsExpander _wallpaperBlurGroup = null!;
     // ===== 分体块背景（分体主界面独立配色，页面最顶部）=====
     /// <summary>分体块背景独立区域（页面最顶部，主标题「样式注入器」之上）。</summary>
     private StackPanel _splitBlockSection = null!;
@@ -135,11 +135,11 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     /// <summary>分块画笔提交防抖定时器（避免颜色拖动时高频写盘）。</summary>
     private readonly DispatcherTimer _splitCommitTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     /// <summary>「底色填充」组条目引用（分体画笔模式下动态更新说明 / 混值提示）。</summary>
-    private SettingsExpanderItem _bgColorItem = null!;
-    private SettingsExpanderItem _bgDynamicItem = null!;
-    private SettingsExpanderItem _bgGradientItem = null!;
-    private SettingsExpanderItem _bgGradientDirItem = null!;
-    private SettingsExpanderItem _bgGradientEndItem = null!;
+    private FASettingsExpanderItem _bgColorItem = null!;
+    private FASettingsExpanderItem _bgDynamicItem = null!;
+    private FASettingsExpanderItem _bgGradientItem = null!;
+    private FASettingsExpanderItem _bgGradientDirItem = null!;
+    private FASettingsExpanderItem _bgGradientEndItem = null!;
     private const string BgColorBaseDesc = "支持透明度的背景颜色。";
     private const string BgDynamicBaseDesc = "背景跟随当前 SMTC 专辑封面自动取色（关闭时使用固定颜色）。";
     private const string BgGradientBaseDesc = "开启后使用线性渐变背景。";
@@ -148,9 +148,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     private const string BgMixedSuffix = "\n（多个值）勾选的分块此项取值不一致——在此重新设置后将统一应用到这些分块。";
     // ===== 底纹画笔（分体页面第二画笔：复用「底纹纹理」组）=====
     /// <summary>「底纹纹理」组条目引用（逐块模式动态说明/混值提示用）。</summary>
-    private SettingsExpanderItem _texTypeItem = null!;
-    private SettingsExpanderItem _texColorItem = null!;
-    private SettingsExpanderItem _texSizeItem = null!;
+    private FASettingsExpanderItem _texTypeItem = null!;
+    private FASettingsExpanderItem _texColorItem = null!;
+    private FASettingsExpanderItem _texSizeItem = null!;
     private const string TexTypeBaseDesc = "选择铺到勾选分块/主界面的纹理图案。";
     private const string TexColorBaseDesc = "支持透明度的纹理线条颜色。";
     private const string TexSizeBaseDesc = "单个纹理单元的大小（像素）。";
@@ -225,9 +225,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     /// <summary>「使用编辑工程」开关（视频编辑器导出的多片段工程优先于单文件）。</summary>
     private readonly ToggleSwitch _videoProjectToggle = Toggle();
     /// <summary>「动态视频填充」组。</summary>
-    private SettingsExpander _videoFillGroup = null!;
+    private FASettingsExpander _videoFillGroup = null!;
     /// <summary>FFmpeg 解码库缺失提示（缺失时显示，含下载按钮）。</summary>
-    private InfoBar _ffmpegInfoBar = null!;
+    private FAInfoBar _ffmpegInfoBar = null!;
     private Button _ffmpegDownloadButton = null!;
     /// <summary>FFmpeg 解码库删除按钮（库已就绪时显示，彻底删除已安装解码包）。</summary>
     private Button _ffmpegDeleteButton = null!;
@@ -470,12 +470,12 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     private const string SmtcTutorialPath = "classislandInjector.tutorials.smtc/prologue";
 
     /// <summary>「SMTC 动态取色」进阶教学入口 InfoBar（未完成时显示，点击按钮开始教学）。</summary>
-    private InfoBar _smtcTutorialInfoBar = null!;
+    private FAInfoBar _smtcTutorialInfoBar = null!;
 
     /// <summary>「放歌看效果」选择对话框是否正在显示（防重复弹出）。</summary>
     private bool _musicDialogShowing;
     /// <summary>「放歌看效果」选择对话框实例（点「我看到了」后自动关闭）。</summary>
-    private ContentDialog? _musicDialog;
+    private FAContentDialog? _musicDialog;
     /// <summary>当前「放歌看效果」句是否已弹过选择对话框（防句切换间隙误关后重弹）。</summary>
     private bool _musicDialogShown;
     /// <summary>当前打开的示例播放器窗口（点「我看到了」后自动关闭）。</summary>
@@ -506,9 +506,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     private StackPanel _contentPanel = null!;
 
     /// <summary>「本机样式由学校统一管理」提示（仅远程锁定时显示）。</summary>
-    private readonly InfoBar _remoteLockBar = new()
+    private readonly FAInfoBar _remoteLockBar = new()
     {
-        Severity = InfoBarSeverity.Informational,
+        Severity = FAInfoBarSeverity.Informational,
         Title = "样式由学校统一管理",
         IsClosable = false,
         IsOpen = false,
@@ -763,11 +763,11 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     }
 
     /// <summary>用户展开分组时按 Tag 推进当前教学句。</summary>
-    private void WireTutorialExpander(SettingsExpander expander, string tag, Action? after = null)
+    private void WireTutorialExpander(FASettingsExpander expander, string tag, Action? after = null)
     {
         expander.PropertyChanged += (_, e) =>
         {
-            if (e.Property != SettingsExpander.IsExpandedProperty || !expander.IsExpanded || _suppressLivePreview || _suppressTutorialPush)
+            if (e.Property != FASettingsExpander.IsExpandedProperty || !expander.IsExpanded || _suppressLivePreview || _suppressTutorialPush)
             {
                 return;
             }
@@ -821,13 +821,13 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         }
 
         _musicDialogShowing = true;
-        ContentDialog? dialog = null;
-        dialog = new ContentDialog
+        FAContentDialog? dialog = null;
+        dialog = new FAContentDialog
         {
             Title = "放首歌试试效果",
             Content = BuildMusicChoicePanel(dialog),
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
         dialog.Closed += (_, _) =>
         {
@@ -850,7 +850,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         }
     }
 
-    private Control BuildMusicChoicePanel(ContentDialog? dialog)
+    private Control BuildMusicChoicePanel(FAContentDialog? dialog)
     {
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(new TextBlock
@@ -865,7 +865,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         return panel;
     }
 
-    private static Button MusicOption(ContentDialog? dialog, string title, string description, Action action)
+    private static Button MusicOption(FAContentDialog? dialog, string title, string description, Action action)
     {
         var button = new Button
         {
@@ -946,9 +946,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
 
         if (MainWindowStyleInjector.IsSeparatedMode())
         {
-            var splitInfoBar = new InfoBar
+            var splitInfoBar = new FAInfoBar
             {
-                Severity = InfoBarSeverity.Warning,
+                Severity = FAInfoBarSeverity.Warning,
                 Title = "检测到分体主界面",
                 Message = "本插件虽已适配分体主界面，但仍有部分功能未完全适配。",
                 IsOpen = true,
@@ -964,18 +964,18 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         }
         if (MainWindowStyleInjector.IsMultiLineMode())
         {
-            panel.Children.Add(new InfoBar
+            panel.Children.Add(new FAInfoBar
             {
-                Severity = InfoBarSeverity.Informational,
+                Severity = FAInfoBarSeverity.Informational,
                 Title = "检测到多行主界面",
                 Message = "本插件有极少数功能不支持多行主界面，但插件仍可继续运行。",
                 IsOpen = true,
                 IsClosable = false
             });
         }
-        _degradationInfoBar = new InfoBar
+        _degradationInfoBar = new FAInfoBar
         {
-            Severity = InfoBarSeverity.Warning,
+            Severity = FAInfoBarSeverity.Warning,
             Title = "检测到宿主点位失效",
             Message = string.Empty,
             IsOpen = false,
@@ -983,9 +983,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         };
         panel.Children.Add(_degradationInfoBar);
         RefreshHealthInfoBar();
-        _pluginUpdateInfoBar = new InfoBar
+        _pluginUpdateInfoBar = new FAInfoBar
         {
-            Severity = InfoBarSeverity.Warning,
+            Severity = FAInfoBarSeverity.Warning,
             Title = "插件版本过低",
             Message = string.Empty,
             IsOpen = false,
@@ -997,9 +997,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         panel.Children.Add(Setting("\uE813", "实时预览", "开启后，下方对设置项的修改会立即保存并应用到主界面。", _livePreview));
         if (!SystemCapabilities.SmtcAvailable)
         {
-            panel.Children.Add(new InfoBar
+            panel.Children.Add(new FAInfoBar
             {
-                Severity = InfoBarSeverity.Warning,
+                Severity = FAInfoBarSeverity.Warning,
                 Title = "当前系统不支持 SMTC 动态取色",
                 Message = $"检测到 Windows 版本过低（当前 build {Environment.OSVersion.Version.Build}，SMTC 需要 Windows 10 1809 / build 17763 或更高）。动态专辑取色、暂停恢复原色与 SMTC 专辑封面底图将无法工作，其余功能不受影响。",
                 IsOpen = true,
@@ -1010,9 +1010,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         panel.Children.Add(Setting("\uEDC7", "运行时注入", "启用后由插件接管主界面根节点的视觉效果。", _enabled));
 
         // SMTC 进阶教学入口：不自动弹出，未完成时用 InfoBar 提示用户可查看。
-        _smtcTutorialInfoBar = new InfoBar
+        _smtcTutorialInfoBar = new FAInfoBar
         {
-            Severity = InfoBarSeverity.Informational,
+            Severity = FAInfoBarSeverity.Informational,
             Title = "进阶教学：SMTC 动态取色",
             Message = "让主界面的颜色跟着正在播放的音乐变，想试一试吗？",
             IsOpen = false,
@@ -1106,7 +1106,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         wallpaperHeader.Children.Add(openEditorButton);
         Grid.SetColumn(_wallpaperEnabled, 2);
         wallpaperHeader.Children.Add(_wallpaperEnabled);
-        _wallpaperGroup = new SettingsExpander
+        _wallpaperGroup = new FASettingsExpander
         {
             // 单行卡片（无 Items 即不可展开）：头部 = 标题/描述 + 按钮 + 开关。
             IconSource = new FluentIconSource("\uF42D"),
@@ -1135,9 +1135,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         _ffmpegDeleteButton = Button("删除已安装库", DeleteFfmpegLibraries);
         _ffmpegDeleteButton.Name = "FfmpegDeleteButton";
         _ffmpegStatusText.Text = string.Empty;
-        _ffmpegInfoBar = new InfoBar
+        _ffmpegInfoBar = new FAInfoBar
         {
-            Severity = InfoBarSeverity.Warning,
+            Severity = FAInfoBarSeverity.Warning,
             Title = "缺少 FFmpeg 解码库",
             IsClosable = false,
             IsOpen = false,
@@ -1394,17 +1394,17 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             Text = "危险区域",
             Margin = new Thickness(0, 16, 0, 4)
         });
-        panel.Children.Add(new InfoBar
+        panel.Children.Add(new FAInfoBar
         {
-            Severity = InfoBarSeverity.Error,
+            Severity = FAInfoBarSeverity.Error,
             Title = "危险区域",
             Message = "以下操作会直接修改主界面外观或清除插件数据，请谨慎使用。",
             IsOpen = true,
             IsClosable = false
         });
-        panel.Children.Add(new InfoBar
+        panel.Children.Add(new FAInfoBar
         {
-            Severity = InfoBarSeverity.Warning,
+            Severity = FAInfoBarSeverity.Warning,
             Title = "与 ClassIsland 原生设置重叠",
             Message = "不透明度、缩放与位置可在 ClassIsland 的外观页修改，在此覆盖可能与原生设置产生少量兼容性问题。",
             IsOpen = true,
@@ -1443,7 +1443,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var aboutStart = panel.Children.Count;
         AddSection(panel, "\uE9E4", "关于");
         var manifest = Plugin.Manifest;
-        panel.Children.Add(new SettingsExpander
+        panel.Children.Add(new FASettingsExpander
         {
             IconSource = new FluentIconSource("\uE9E4"),
             Header = manifest?.Name ?? "ClassIsland 样式注入器",
@@ -1458,18 +1458,18 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             },
             Items =
             {
-                new SettingsExpanderItem
+                new FASettingsExpanderItem
                 {
                     Content = "作者",
                     Description = manifest?.Author ?? "未知",
                     Footer = string.IsNullOrEmpty(manifest?.Url) ? null : LinkButton("项目主页", manifest.Url)
                 },
-                new SettingsExpanderItem
+                new FASettingsExpanderItem
                 {
                     Content = "依赖",
                     Description = $"插件 ID：{manifest?.Id ?? "未知"} · 目标 ClassIsland API：{manifest?.ApiVersion ?? "未知"}"
                 },
-                new SettingsExpanderItem
+                new FASettingsExpanderItem
                 {
                     Content = "对一切违规补课和提前开学致以最强烈的谴责",
                     Footer = LinkButton("加入我们的行动", "https://xxtsoft.top/support/sekai/rescue")                       
@@ -1501,7 +1501,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             }
 
             // 拖入文件即可放置；是否预设包在 Drop 时再校验（DragOver 阶段取不到文件也放行）。
-            e.DragEffects = e.Data.Contains(DataFormats.Files)
+            e.DragEffects = e.DataTransfer.Contains(DataFormat.File)
                 ? DragDropEffects.Copy
                 : DragDropEffects.None;
             e.Handled = true;
@@ -1514,7 +1514,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
                 return;
             }
 
-            var path = GetDraggedPresetPackage(e.Data);
+            var path = GetDraggedPresetPackage(e.DataTransfer);
             if (path == null)
             {
                 return;
@@ -1611,7 +1611,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             Text = $"{name} 副本",
             MinWidth = 260
         };
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = $"复制预设“{name}”",
             Content = new StackPanel
@@ -1629,11 +1629,11 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             },
             PrimaryButtonText = "复制",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
 
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -1679,16 +1679,16 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         section.Children.Add(new IconText { Glyph = "\uE51F", Text = "分体块背景（底色填充画笔）", Margin = new Thickness(0, 4, 0, 0) });
 
         // 顶栏：带图标的 CommandBar（替代原先的文字按钮）。
-        section.Children.Add(new CommandBar
+        section.Children.Add(new FACommandBar
         {
-            DefaultLabelPosition = CommandBarDefaultLabelPosition.Right,
+            DefaultLabelPosition = FACommandBarDefaultLabelPosition.Right,
             PrimaryCommands =
             {
                 SplitCommandButton("\uEF07", "全选", "勾选全部分块：画笔（底色填充）改的是全部（默认状态）", SelectAllSplitBlocks),
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 SplitCommandButton("\uEF05", "清空", "取消勾选全部分块：画笔禁用（不改任何块）", ClearSplitBlockSelection),
                 SplitCommandButton("\uE161", "刷新", "重新检测主界面的分体块（新增分块默认勾选）", RefreshSplitBlockList),
-                new CommandBarSeparator(),
+                new FACommandBarSeparator(),
                 SplitCommandButton("\uE7FF", "清除配色", "移除勾选分块的专属配色，让它们回到全局底色", ClearSplitBlockColors)
             }
         });
@@ -2309,7 +2309,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     }
 
     /// <summary>更新画笔条目说明：混值（多个值）时追加提示；「降低视觉负担」开启时保持隐藏。</summary>
-    private void SetBgItemDesc(SettingsExpanderItem item, string baseDesc, bool mixed)
+    private void SetBgItemDesc(FASettingsExpanderItem item, string baseDesc, bool mixed)
     {
         if (_reduceVisualBurden.IsChecked == true)
         {
@@ -2643,9 +2643,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
 
 
     /// <summary>带图标 + 文字的 CommandBar 按钮（替代原先的文字按钮）。</summary>
-    private static CommandBarButton SplitCommandButton(string glyph, string label, string tooltip, Action action)
+    private static FACommandBarButton SplitCommandButton(string glyph, string label, string tooltip, Action action)
     {
-        var button = new CommandBarButton
+        var button = new FACommandBarButton
         {
             IconSource = new FluentIconSource(glyph),
             Label = label
@@ -2755,7 +2755,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     }
 
     /// <summary>从宿主窗口右上角弹出操作提醒 Toast（自动消失，5 秒内同文本不重复防刷屏）。</summary>
-    private void ShowReminder(string message, InfoBarSeverity severity = InfoBarSeverity.Informational, string? title = null)
+    private void ShowReminder(string message, FAInfoBarSeverity severity = FAInfoBarSeverity.Informational, string? title = null)
     {
         var now = DateTime.Now;
         if (message == _lastReminder && (now - _lastReminderAt).TotalSeconds < 5)
@@ -3088,11 +3088,11 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         {
             PresetFileAssociation.Unregister();
             PresetFileAssociation.Register();
-            ShowReminder("已重新注册 .cizip 文件关联。", InfoBarSeverity.Success, "注册完成");
+            ShowReminder("已重新注册 .cizip 文件关联。", FAInfoBarSeverity.Success, "注册完成");
         }
         catch (Exception ex)
         {
-            ShowReminder($"重新注册失败：{ex.Message}", InfoBarSeverity.Error, "注册失败");
+            ShowReminder($"重新注册失败：{ex.Message}", FAInfoBarSeverity.Error, "注册失败");
         }
     }
 
@@ -3101,14 +3101,14 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     {
         if (_userPresetList.SelectedItem is not string name)
         {
-            ShowReminder("请先在预设列表中选择要导出的预设。", InfoBarSeverity.Warning, "未选择预设");
+            ShowReminder("请先在预设列表中选择要导出的预设。", FAInfoBarSeverity.Warning, "未选择预设");
             return;
         }
 
         var preset = InjectorRuntime.GetUserPresetClone(name);
         if (preset == null)
         {
-            ShowReminder("内置「无预设」不可导出，请选择其他预设。", InfoBarSeverity.Warning, "无法导出");
+            ShowReminder("内置「无预设」不可导出，请选择其他预设。", FAInfoBarSeverity.Warning, "无法导出");
             return;
         }
 
@@ -3135,7 +3135,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             Watermark = "可选：描述这个预设的亮点 / 适用场景（商店展示用）"
         };
         var host = TopLevel.GetTopLevel(this) as Window;
-        var infoDialog = new ContentDialog
+        var infoDialog = new FAContentDialog
         {
             Title = $"导出预设「{name}」",
             Content = new StackPanel
@@ -3151,10 +3151,10 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             },
             PrimaryButtonText = "下一步",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = FAContentDialogButton.Primary
         };
         var infoResult = await (host != null ? infoDialog.ShowAsync(host) : infoDialog.ShowAsync());
-        if (infoResult != ContentDialogResult.Primary)
+        if (infoResult != FAContentDialogResult.Primary)
         {
             return; // 用户取消
         }
@@ -3190,7 +3190,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var path = file.TryGetLocalPath();
         if (string.IsNullOrEmpty(path))
         {
-            ShowReminder("无法获取保存位置。", InfoBarSeverity.Error, "导出失败");
+            ShowReminder("无法获取保存位置。", FAInfoBarSeverity.Error, "导出失败");
             return;
         }
 
@@ -3198,7 +3198,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var preview = await CaptureMainWindowPreviewAsync();
         if (preview != null)
         {
-            ShowReminder("已自动截取主界面预览图。", InfoBarSeverity.Informational, "预览图");
+            ShowReminder("已自动截取主界面预览图。", FAInfoBarSeverity.Informational, "预览图");
         }
 
         var metadata = new PresetMetadata
@@ -3213,11 +3213,11 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var result = PresetExchange.Export(preset, metadata, path, preview);
         if (result.Success)
         {
-            ShowReminder($"预设「{name}」已导出：{result.Message}", InfoBarSeverity.Success, "导出成功");
+            ShowReminder($"预设「{name}」已导出：{result.Message}", FAInfoBarSeverity.Success, "导出成功");
         }
         else
         {
-            ShowReminder(result.Message, InfoBarSeverity.Error, "导出失败");
+            ShowReminder(result.Message, FAInfoBarSeverity.Error, "导出失败");
         }
     }
 
@@ -3248,7 +3248,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var path = files[0].TryGetLocalPath();
         if (string.IsNullOrEmpty(path))
         {
-            ShowReminder("无法读取所选文件。", InfoBarSeverity.Error, "导入失败");
+            ShowReminder("无法读取所选文件。", FAInfoBarSeverity.Error, "导入失败");
             return;
         }
 
@@ -3293,14 +3293,14 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var result = PresetExchange.Import(path, importRoot);
         if (!result.Success || result.Preset == null)
         {
-            ShowReminder(result.Message, InfoBarSeverity.Error, "导入失败");
+            ShowReminder(result.Message, FAInfoBarSeverity.Error, "导入失败");
             return;
         }
 
         // 弹安装确认（展示作者 / 学校 / 打包时间等元数据）。
         var host = TopLevel.GetTopLevel(this) as Window;
         var confirm = await PresetInstallDialog.ShowAsync(host, result.Preset.Name, result.Metadata);
-        if (confirm != ContentDialogResult.Primary)
+        if (confirm != FAContentDialogResult.Primary)
         {
             return; // 用户取消安装
         }
@@ -3309,18 +3309,13 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         RefreshUserPresets();
         _userPresetList.SelectedItem = InjectorRuntime.GetPresetNames()
             .FirstOrDefault(n => string.Equals(n, importedName, StringComparison.OrdinalIgnoreCase));
-        ShowReminder($"已导入预设「{importedName}」：{result.Message}", InfoBarSeverity.Success, "导入成功");
+        ShowReminder($"已导入预设「{importedName}」：{result.Message}", FAInfoBarSeverity.Success, "导入成功");
     }
 
     /// <summary>从拖拽数据里取第一个 .cizip / .zip 预设包路径（无则返回 null）。</summary>
-    private static string? GetDraggedPresetPackage(IDataObject data)
+    private static string? GetDraggedPresetPackage(IDataTransfer data)
     {
-        if (!data.Contains(DataFormats.Files))
-        {
-            return null;
-        }
-
-        foreach (var file in data.GetFiles() ?? [])
+        foreach (var file in data.TryGetFiles() ?? [])
         {
             var path = file.TryGetLocalPath();
             if (string.IsNullOrEmpty(path))
@@ -3349,24 +3344,24 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     /// 而设置页打开时激活的常是 ClassIsland 主界面，对话框会挂到主界面窗口上
     /// （确认框卡在主界面、点不到），因此必须显式指定宿主。
     /// </summary>
-    private Task<ContentDialogResult> ShowDialogAsync(ContentDialog dialog) =>
+    private Task<FAContentDialogResult> ShowDialogAsync(FAContentDialog dialog) =>
         TopLevel.GetTopLevel(this) is Window host ? dialog.ShowAsync(host) : dialog.ShowAsync();
 
     /// <summary>重启 ClassIsland（确认后经宿主公开 API AppBase.Current.Restart 拉起新进程并退出）。</summary>
     private async void RestartClassIsland()
     {
         SaveAndApply();
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "确认重启 ClassIsland？",
             Content = "重启后插件设置将立即生效；未保存的 ClassIsland 系统设置可能会丢失。",
             PrimaryButtonText = "重启",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
 
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -3414,12 +3409,12 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         content.Children.Add(DialogParagraph("限制", true));
         content.Children.Add(DialogParagraph("需要 Windows 10 1809（build 17763）或更高版本；媒体应用需要支持 SMTC，主流播放器（网易云音乐、QQ 音乐、酷狗音乐、PotPlayer 等）和浏览器（最新版 Edge 等）大多支持"));
 
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "SMTC 与动态取色原理",
             Content = content,
             CloseButtonText = "知道了",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
         await ShowDialogAsync(dialog);
     }
@@ -3460,17 +3455,17 @@ public sealed class InjectorSettingsPage : SettingsPageBase
 
     private async void DeleteAllData()
     {
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "确认删除所有数据？",
             Content = "将清除本插件的全部配置与数据，并把主界面恢复为原生状态。此操作不可恢复，执行后即可安全卸载插件。",
             PrimaryButtonText = "删除",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
 
         var result = await ShowDialogAsync(dialog);
-        if (result != ContentDialogResult.Primary)
+        if (result != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -3938,9 +3933,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         _status.Text = "已保存并应用。样式表有更改时会自动热重载。";
     }
 
-    private SettingsExpander Setting(string glyph, string header, string description, Control footer)
+    private FASettingsExpander Setting(string glyph, string header, string description, Control footer)
     {
-        var expander = new SettingsExpander
+        var expander = new FASettingsExpander
         {
             IconSource = new FluentIconSource(glyph),
             Header = header,
@@ -3956,9 +3951,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         panel.Children.Add(new IconText { Glyph = glyph, Text = title, Margin = new Thickness(0, 16, 0, 4) });
     }
 
-    private SettingsExpander Group(string glyph, string header, string description, params SettingsExpanderItem[] items)
+    private FASettingsExpander Group(string glyph, string header, string description, params FASettingsExpanderItem[] items)
     {
-        var group = new SettingsExpander
+        var group = new FASettingsExpander
         {
             IconSource = new FluentIconSource(glyph),
             Header = header,
@@ -4000,7 +3995,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         Sync();
     }
 
-    private SettingsExpander SwitchableGroup(string glyph, string header, string description, ToggleSwitch toggle, params SettingsExpanderItem[] items)
+    private FASettingsExpander SwitchableGroup(string glyph, string header, string description, ToggleSwitch toggle, params FASettingsExpanderItem[] items)
     {
         var group = Group(glyph, header, description, items);
         group.Footer = toggle;
@@ -4012,9 +4007,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         return group;
     }
 
-    private SettingsExpanderItem Item(string header, string description, Control footer, ToggleSwitch? dependency = null)
+    private FASettingsExpanderItem Item(string header, string description, Control footer, ToggleSwitch? dependency = null)
     {
-        var item = new SettingsExpanderItem
+        var item = new FASettingsExpanderItem
         {
             Content = header,
             Description = description,
@@ -4273,7 +4268,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             _customFfmpegPanel.IsVisible = !available;
         }
         _ffmpegInfoBar.IsOpen = !available;
-        _ffmpegInfoBar.Severity = available ? InfoBarSeverity.Success : InfoBarSeverity.Warning;
+        _ffmpegInfoBar.Severity = available ? FAInfoBarSeverity.Success : FAInfoBarSeverity.Warning;
         _ffmpegInfoBar.Title = available ? "FFmpeg 库已就绪" : "缺少 FFmpeg 库";
         // InfoBar 只负责缺失时的下载引导；「删除已安装库」按钮已移到「调试」分组（_ffmpegDeleteButton）。
         _ffmpegInfoBar.ActionButton = _ffmpegDownloadButton;
@@ -4320,7 +4315,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
     /// <summary>彻底删除已安装的 FFmpeg 解码库（确认后执行；库正被占用时写入「重启后自动清除」标记）。</summary>
     private async void DeleteFfmpegLibraries()
     {
-        var dialog = new ContentDialog
+        var dialog = new FAContentDialog
         {
             Title = "彻底删除 FFmpeg 解码库",
             Content = new TextBlock
@@ -4330,9 +4325,9 @@ public sealed class InjectorSettingsPage : SettingsPageBase
             },
             PrimaryButtonText = "彻底删除",
             CloseButtonText = "取消",
-            DefaultButton = ContentDialogButton.Close
+            DefaultButton = FAContentDialogButton.Close
         };
-        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary)
+        if (await ShowDialogAsync(dialog) != FAContentDialogResult.Primary)
         {
             return;
         }
@@ -4340,7 +4335,7 @@ public sealed class InjectorSettingsPage : SettingsPageBase
         var (success, message) = FFmpegRuntime.DeleteLibraries();
         FFmpegRuntime.Refresh();
         RefreshFfmpegAvailability();
-        ShowReminder(message, success ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
+        ShowReminder(message, success ? FAInfoBarSeverity.Success : FAInfoBarSeverity.Warning,
             success ? "已删除" : "删除待完成");
     }
 

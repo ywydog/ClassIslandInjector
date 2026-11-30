@@ -74,7 +74,7 @@ internal sealed class StageFullscreenWindow : Window
         }
 
         Title = "全屏预览";
-        SystemDecorations = SystemDecorations.None;
+        WindowDecorations = Avalonia.Controls.WindowDecorations.None;
         WindowState = WindowState.FullScreen;
         ShowInTaskbar = false;
         Background = Brushes.Black;

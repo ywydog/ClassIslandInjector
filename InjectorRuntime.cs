@@ -252,11 +252,11 @@ internal static class InjectorRuntime
 
         // 其次：当前激活的常规窗口（排除主界面小窗、置顶效果窗）。
         var root = AppBase.Current?.GetRootWindow();
-        if (root != null &&
-            root.GetType().FullName is not ("ClassIsland.Views.MainWindow" or "ClassIsland.Views.TopmostEffectWindow") &&
-            !root.Topmost)
+        if (root is Window rootWindow &&
+            rootWindow.GetType().FullName is not ("ClassIsland.Views.MainWindow" or "ClassIsland.Views.TopmostEffectWindow") &&
+            !rootWindow.Topmost)
         {
-            return root;
+            return rootWindow;
         }
 
         // 兜底：主界面。
@@ -268,17 +268,17 @@ internal static class InjectorRuntime
     {
         var preset = result.Preset!;
         var confirm = await Views.PresetInstallDialog.ShowAsync(host, preset.Name, result.Metadata);
-        if (confirm != ContentDialogResult.Primary)
+        if (confirm != FAContentDialogResult.Primary)
         {
             return;
         }
 
         var importedName = ImportUserPreset(preset);
-        ShowPresetToast($"已安装预设「{importedName}」。", "安装成功", InfoBarSeverity.Success);
+        ShowPresetToast($"已安装预设「{importedName}」。", "安装成功", FAInfoBarSeverity.Success);
     }
 
     /// <summary>右上角 Toast 展示预设安装相关提醒（无设置页打开时也可用）。</summary>
-    private static void ShowPresetToast(string message, string title, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    private static void ShowPresetToast(string message, string title, FAInfoBarSeverity severity = FAInfoBarSeverity.Informational)
     {
         try
         {

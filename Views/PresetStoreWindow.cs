@@ -80,9 +80,9 @@ internal sealed class PresetStoreWindow : MyWindow
     /// <summary>微软商店风格侧边导航栏（QFluentWidgets NavigationBar 规格）。</summary>
     private StoreNavBar? _navBar;
     private readonly List<StoreCardSlot> _sideSlots = [];
-    private ItemsRepeater? _browseRepeater;
+    private FAItemsRepeater? _browseRepeater;
     private TextBlock? _browseEmpty;
-    private ItemsRepeater? _hotRepeater;
+    private FAItemsRepeater? _hotRepeater;
 
     /// <summary>页面容器（承载当前页与退场旧页，ClipToBounds 防滑动溢出）。</summary>
     private Grid? _pageContainer;
@@ -100,8 +100,8 @@ internal sealed class PresetStoreWindow : MyWindow
     private StoreCardSlot? _featuredSlot;
     private ComboBox? _sortBox;
     private TextBox? _searchBox;
-    private InfoBar? _statusBar;
-    private ProgressRing? _loadingRing;
+    private FAInfoBar? _statusBar;
+    private FAProgressRing? _loadingRing;
 
     // —— 详情页控件 ——
     private Border? _detailBanner;
@@ -130,7 +130,6 @@ internal sealed class PresetStoreWindow : MyWindow
         // 右上角系统 caption 按钮由 AppWindow 模板绘制（宿主 SettingsWindowNew 同款配置）。
         EditorMica.EnableMica(this);
         TitleBar.ExtendsContentIntoTitleBar = true;
-        TitleBar.TitleBarHitTestType = TitleBarHitTestType.Complex;
         TitleBar.Height = 48;
 
         Content = BuildRoot();
@@ -263,7 +262,7 @@ internal sealed class PresetStoreWindow : MyWindow
         root.Children.Add(_pageContainer);
 
         // 加载指示（覆盖整个内容区，任意页面刷新都可见）。
-        _loadingRing = new ProgressRing
+        _loadingRing = new FAProgressRing
         {
             Width = 36,
             Height = 36,
@@ -296,7 +295,7 @@ internal sealed class PresetStoreWindow : MyWindow
     {
         var content = new StackPanel { Margin = new Thickness(20, 10, 20, 24), Spacing = 22 };
 
-        _statusBar = new InfoBar { Severity = InfoBarSeverity.Warning, IsOpen = false, IsClosable = true };
+        _statusBar = new FAInfoBar { Severity = FAInfoBarSeverity.Warning, IsOpen = false, IsClosable = true };
         content.Children.Add(_statusBar);
 
         // Banner 区：左大轮播（2.2 星）+ 右列（上 1 大卡 / 下 2 小卡）。
@@ -630,17 +629,17 @@ internal sealed class PresetStoreWindow : MyWindow
     /// 构建网格列表（FA 原生 <see cref="ItemsRepeater"/> + <see cref="UniformGridLayout"/>：
     /// 自动换行 + 虚拟化，微软商店网格观感）。
     /// </summary>
-    private ItemsRepeater MakeGridRepeater(PageKind returnPage)
+    private FAItemsRepeater MakeGridRepeater(PageKind returnPage)
     {
-        var layout = new UniformGridLayout
+        var layout = new FAUniformGridLayout
         {
             Orientation = Orientation.Horizontal,
-            ItemsJustification = UniformGridLayoutItemsJustification.Start,
+            ItemsJustification = FAUniformGridLayoutItemsJustification.Start,
             MinItemWidth = 200,
             MinRowSpacing = 12,
             MinColumnSpacing = 12
         };
-        return new ItemsRepeater
+        return new FAItemsRepeater
         {
             Layout = layout,
             ItemTemplate = new FuncDataTemplate<StorePresetEntry>((entry, _) =>
@@ -1736,23 +1735,23 @@ internal sealed class PresetStoreWindow : MyWindow
                 path, Path.Combine(InjectorRuntime.ConfigDirectory, "imported")));
             if (!result.Success || result.Preset == null)
             {
-                ShowToast(result.Message, "安装失败", InfoBarSeverity.Error);
+                ShowToast(result.Message, "安装失败", FAInfoBarSeverity.Error);
                 return;
             }
 
             var confirm = await PresetInstallDialog.ShowAsync(this, result.Preset.Name, result.Metadata);
-            if (confirm != ContentDialogResult.Primary)
+            if (confirm != FAContentDialogResult.Primary)
             {
                 return;
             }
 
             var importedName = InjectorRuntime.ImportUserPreset(result.Preset);
             PresetStoreService.MarkInstalled(entry, importedName);
-            ShowToast($"预设「{importedName}」已安装，可在设置页「用户预设」中套用。", "安装成功", InfoBarSeverity.Success);
+            ShowToast($"预设「{importedName}」已安装，可在设置页「用户预设」中套用。", "安装成功", FAInfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowToast($"下载或安装失败：{ex.Message}", "安装失败", InfoBarSeverity.Error);
+            ShowToast($"下载或安装失败：{ex.Message}", "安装失败", FAInfoBarSeverity.Error);
         }
         finally
         {
@@ -1763,7 +1762,7 @@ internal sealed class PresetStoreWindow : MyWindow
     }
 
     /// <summary>右上角 Toast 提醒。</summary>
-    private void ShowToast(string message, string title, InfoBarSeverity severity)
+    private void ShowToast(string message, string title, FAInfoBarSeverity severity)
     {
         try
         {
